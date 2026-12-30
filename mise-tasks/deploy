@@ -1,0 +1,23 @@
+#!/bin/sh
+#MISE description="Delete dist/, build the site, then upload dist/ to Vercel production (needs `npx vercel login` and `npx vercel link` once)"
+set -eu
+
+[ -f .vercel/project.json ] || { echo "deploy: not linked, run 'npx vercel link' first" >&2; exit 1; }
+
+echo "deploy: deleting dist/ and building"
+rm -rf dist
+mise run build
+[ -f dist/index.html ] || { echo "deploy: dist/index.html is missing, the build failed" >&2; exit 1; }
+
+# Runs the script itself: the `verify` task would build a second time.
+./mise-tasks/verify
+
+VERCEL_ORG_ID=$(jq -r .orgId .vercel/project.json)
+VERCEL_PROJECT_ID=$(jq -r .projectId .vercel/project.json)
+export VERCEL_ORG_ID VERCEL_PROJECT_ID
+
+# Vercel reads its config (redirects, headers) from the uploaded folder.
+cp vercel.json dist/
+
+echo "deploy: uploading dist/ to Vercel"
+npx --yes vercel@latest deploy dist --prod --yes "$@"

@@ -1,6 +1,6 @@
 # Tools and tasks for this site. `mise install` gets the tools, `mise tasks`
-# lists the tasks, `mise run <task>` runs one. Three more tasks are scripts in
-# mise-tasks/: `dev`, `verify` and `og`.
+# lists the tasks, `mise run <task>` runs one. Five more tasks are scripts in
+# mise-tasks/: `dev`, `verify`, `deploy`, `devto` and `og`.
 
 [tools]
 # The Blood compiler. Keep it the same as `toolchain` in workspace.blood.

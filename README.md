@@ -26,6 +26,7 @@ mise run dev     # build, then preview on http://localhost:4173, rebuilding on e
 | `mise run check`  | Typechecks and lints the Blood code                                                                                |
 | `mise run test`   | Runs the unit tests (`site/site_tests.blood`)                                                                      |
 | `mise run verify` | Builds, then checks `dist/`: every page, post and asset is there, and no local link is broken                      |
+| `mise run deploy` | Builds, verifies, then uploads `dist/` to Vercel production                                                         |
 | `mise run og`     | Retakes the link-preview pictures of the three main pages (needs Chrome)                                           |
 | `mise run clean`  | Removes `dist/` and `target/`                                                                                      |
 | `mise run setup`  | Fetches blood-web into `.blood-web/`. The other tasks run it for you                                               |
@@ -95,24 +96,17 @@ named by `<BASE_URL>/blogs/<slug>`.
 
 `mise run verify` leaves the whole site in `dist/`. It is only static files, so any static host works.
 
-Vercel does not have Blood or mise, so GitHub builds the site and uploads `dist/` (`.github/workflows/deploy.yml`).
-A push to `master` goes to production and a pull request gets a preview URL. `vercel.json` sets the trailing-slash
-redirects and the security and caching headers (Vercel ignores `dist/_headers`, which is for Cloudflare).
+Vercel does not have Blood or mise, so the site is built here and `dist/` is uploaded. `vercel.json` sets the
+trailing-slash redirects and the security and caching headers (Vercel ignores `dist/_headers`, which is for Cloudflare).
 
-One-time setup:
+```fish
+mise run deploy
+```
 
-1. Create the project at vercel.com/new (Framework: Other, no build command), then run `npx vercel link` here.
-   `.vercel/project.json` holds the `orgId` and `projectId`.
-2. Create a token at vercel.com/account/tokens.
-3. Add the three secrets (each command asks for the value):
+It deletes `dist/`, runs `build`, then `verify`, and only then uploads `dist/` with `vercel deploy dist --prod`.
 
-   ```fish
-   gh secret set VERCEL_TOKEN
-   gh secret set VERCEL_ORG_ID
-   gh secret set VERCEL_PROJECT_ID
-   ```
-
-4. Add your domain in the Vercel project and point its DNS at Vercel.
+One-time setup: create the project at vercel.com/new, run `npx vercel login`, then `npx vercel link` here
+(`.vercel/project.json` holds the `orgId` and `projectId`), and add your domain in the Vercel project.
 
 ## Versions
 

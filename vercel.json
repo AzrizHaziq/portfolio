@@ -1,4 +1,5 @@
 {
+  "framework": null,
   "git": { "deploymentEnabled": false },
   "trailingSlash": true,
   "headers": [
