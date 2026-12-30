@@ -40,6 +40,9 @@ priv const THEME: str = "#0a0a0a"
 /// The ink's rough edges: SVG filters the stylesheet names (`url(#ink-1)`).
 priv const INK: str = r#"<svg class="defs" aria-hidden="true" width="0" height="0"><defs><filter id="ink-1" x="-4%" y="-25%" width="108%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.04 0.55" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="ink-2" x="-4%" y="-25%" width="108%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.7" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="G" yChannelSelector="R"/></filter><filter id="ink-3" x="-4%" y="-25%" width="108%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.05 0.45" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="B"/></filter><filter id="ink-line" x="-2%" y="-200%" width="104%" height="500%"><feTurbulence type="fractalNoise" baseFrequency="0.08 0.9" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>"#
 
+/// Applies the saved accent theme before first paint, and saves the choice.
+priv const THEME_JS: str = r#"(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t)d.dataset.theme=t;document.addEventListener('DOMContentLoaded',function(){var s=document.querySelector('.theme');if(!s)return;s.value=d.dataset.theme||'red';s.addEventListener('change',function(){d.dataset.theme=s.value;try{localStorage.setItem('theme',s.value)}catch(e){}})})})();"#
+
 /// The mark: a cat's head.
 priv const MARK: str = r#"<svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 1.5 7 6.2h6l5-4.7v9.3a8 8 0 0 1-16 0Z"/></svg>"#
 
@@ -108,6 +111,7 @@ priv fn head_tags(ctx: Ctx, m: PageMeta) -> Vec<web.Tag> {
         more.push(web.Tag.meta("keywords", std.text.join(m.tags, ", ")))
         for tag in m.tags { more.push(web.Tag.meta("article:tag", tag)) }
     }
+    more.push(web.Tag { kind: "script", attrs: [], body: THEME_JS })
     if !m.style.is_empty() {
         more.push(web.Tag { kind: "style", attrs: [], body: m.style.clone() })
     }
@@ -205,6 +209,15 @@ priv fn top(mut v: web.View<web.Empty>, ctx: Ctx, here: str) {
             nav_link(mut v, "/side-projects/", "side projects", here)
             nav_link(mut v, "/blogs/", "blogs", here)
             v.span(class: "sep", decorative: true) { _v => () }
+            v.el("select", class: "theme") { v =>
+                v.attr("aria-label", "accent theme")
+                for t in ["red", "blue", "green", "amber", "purple", "cyan"] {
+                    v.el("option") { v =>
+                        v.attr("value", t)
+                        v.text(t)
+                    }
+                }
+            }
             out_link(mut v, "mailto:${ctx.person.email}", "email")
         }
     }

@@ -75,8 +75,8 @@ Markdown goes here. Raw HTML passes through, so `<kbd>ESC</kbd>` works.
 ## Settings
 
 They are environment variables. `BASE_URL` and `GA` are set in `mise.toml`; the secret, `DEVTO_TOKEN`, is kept in
-`mise.local.toml`, which Git ignores. A variable set in your shell wins over both, and one can be given for a single
-run (`DRAFTS=1 mise run build`).
+`mise.local.toml`, which Git ignores. `DRAFTS` can be given for a single run (`DRAFTS=1 mise run build`). A value in `mise.toml` is not overridden by your
+shell, so to change `BASE_URL` or `GA`, edit `mise.toml`.
 
 | Variable      | Used by           | What                                                                                   |
 | ------------- | ----------------- | -------------------------------------------------------------------------------------- |
@@ -93,13 +93,26 @@ named by `<BASE_URL>/blogs/<slug>`.
 
 ## Deploy
 
-`mise run verify` leaves the whole site in `dist/`. It is only static files, so any static host works: upload the
-folder, or point the host at it.
+`mise run verify` leaves the whole site in `dist/`. It is only static files, so any static host works.
 
-- Pages are `<route>/index.html`, so `/blogs/` and `/blogs/some-post/` need no rewrite rules.
-- `404.html` is the not-found page. Cloudflare Pages and GitHub Pages pick it up by themselves.
-- `_headers` (caching and security headers) is read by Cloudflare; other hosts ignore it.
-- A host that builds from Git needs the same tools: mise, Clang, and `mise run build`.
+Vercel does not have Blood or mise, so GitHub builds the site and uploads `dist/` (`.github/workflows/deploy.yml`).
+A push to `master` goes to production and a pull request gets a preview URL. `vercel.json` sets the trailing-slash
+redirects and the security and caching headers (Vercel ignores `dist/_headers`, which is for Cloudflare).
+
+One-time setup:
+
+1. Create the project at vercel.com/new (Framework: Other, no build command), then run `npx vercel link` here.
+   `.vercel/project.json` holds the `orgId` and `projectId`.
+2. Create a token at vercel.com/account/tokens.
+3. Add the three secrets (each command asks for the value):
+
+   ```fish
+   gh secret set VERCEL_TOKEN
+   gh secret set VERCEL_ORG_ID
+   gh secret set VERCEL_PROJECT_ID
+   ```
+
+4. Add your domain in the Vercel project and point its DNS at Vercel.
 
 ## Versions
 

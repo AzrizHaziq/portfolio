@@ -42,9 +42,10 @@
   --hi: #f2f2f2;
   --ink-2: #a2a2a2;
   --ink-3: #7a7a7a;
-  --red: #dc1f3a;
-  --red-hi: #ff4258;
-  --pink: #ff8fb1;
+  --accent: #dc1f3a;
+  --accent-hi: #ff4258;
+  --accent-2: #ff8fb1;
+  --accent-tint: rgba(220, 31, 58, 0.13);
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --display: 'Anton', Impact, 'Arial Narrow', sans-serif;
   --gutter: clamp(16px, 4vw, 48px);
@@ -93,7 +94,7 @@ svg {
   max-width: 100%;
 }
 a {
-  color: var(--red-hi);
+  color: var(--accent-hi);
   text-decoration: none;
 }
 a:hover {
@@ -107,11 +108,11 @@ button {
   cursor: pointer;
 }
 ::selection {
-  background: var(--red);
+  background: var(--accent);
   color: var(--hi);
 }
 :focus-visible {
-  outline: 2px solid var(--red-hi);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -127,7 +128,7 @@ button {
   left: 8px;
   z-index: 40;
   padding: 6px 12px;
-  background: var(--red);
+  background: var(--accent);
   color: var(--bg);
   font-weight: 700;
   transform: translateY(-200%);
@@ -156,14 +157,14 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: var(--red);
+  color: var(--accent);
   font: 400 1.2rem/1 var(--display);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 .mini:hover {
-  color: var(--red-hi);
+  color: var(--accent-hi);
   text-decoration: none;
 }
 .mark {
@@ -188,10 +189,10 @@ button {
   text-decoration: none;
 }
 .top nav a[aria-current] {
-  box-shadow: 0 2px 0 var(--red);
+  box-shadow: 0 2px 0 var(--accent);
 }
 .top nav a.out {
-  color: var(--red-hi);
+  color: var(--accent-hi);
 }
 .top .sep {
   width: 1px;
@@ -203,6 +204,51 @@ button {
   .top .sep {
     display: none;
   }
+}
+
+/* ----- accent themes: the switcher in the bar sets data-theme on <html> ----- */
+:root[data-theme='blue'] {
+  --accent: #2f6bff;
+  --accent-hi: #5c8dff;
+  --accent-2: #9cb8ff;
+  --accent-tint: rgba(47, 107, 255, 0.13);
+}
+:root[data-theme='green'] {
+  --accent: #1fb85a;
+  --accent-hi: #4fe085;
+  --accent-2: #a0f0bf;
+  --accent-tint: rgba(31, 184, 90, 0.13);
+}
+:root[data-theme='amber'] {
+  --accent: #e69a12;
+  --accent-hi: #ffbb3d;
+  --accent-2: #ffd88a;
+  --accent-tint: rgba(230, 154, 18, 0.13);
+}
+:root[data-theme='purple'] {
+  --accent: #8b4dff;
+  --accent-hi: #a97aff;
+  --accent-2: #cdb3ff;
+  --accent-tint: rgba(139, 77, 255, 0.13);
+}
+:root[data-theme='cyan'] {
+  --accent: #14b8c9;
+  --accent-hi: #43dcec;
+  --accent-2: #9ff0f8;
+  --accent-tint: rgba(20, 184, 201, 0.13);
+}
+.theme {
+  background: var(--bg);
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  padding: 2px 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.theme:hover {
+  color: var(--hi);
+  border-color: var(--accent);
 }
 
 /* ----- the page ----- */
@@ -231,7 +277,7 @@ button {
   content: '';
   position: absolute;
   inset: 0 -0.04em;
-  background: var(--red);
+  background: var(--accent);
   filter: url(#ink-1);
   z-index: -1;
 }
@@ -258,7 +304,7 @@ button {
   color: var(--hi);
 }
 .tri {
-  color: var(--red);
+  color: var(--accent);
   font-size: 0.8em;
 }
 .links {
@@ -272,7 +318,7 @@ button {
   font-size: 0.88rem;
 }
 .more:hover {
-  color: var(--red-hi);
+  color: var(--accent-hi);
   text-decoration: none;
 }
 
@@ -291,7 +337,7 @@ button {
 }
 .tags li::before {
   content: '#';
-  color: var(--red);
+  color: var(--accent);
 }
 
 /* ----- hero ----- */
@@ -328,7 +374,7 @@ button {
 }
 .wordmark {
   margin-bottom: 30px;
-  color: var(--red);
+  color: var(--accent);
   font: 400 clamp(60px, 8.4vw, 104px)/0.92 var(--display);
   letter-spacing: 0.015em;
   text-transform: uppercase;
@@ -419,7 +465,7 @@ button {
 }
 .orb .wire {
   fill: none;
-  stroke: var(--red);
+  stroke: var(--accent);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-dasharray: 2 7;
@@ -431,23 +477,23 @@ button {
   stroke-dasharray: 1 6;
 }
 .orb .pulses circle {
-  fill: var(--red-hi);
+  fill: var(--accent-hi);
   stroke: var(--bg);
   stroke-width: 2.5;
 }
 .orb .n-core {
-  fill: var(--red);
+  fill: var(--accent);
   stroke: var(--bg);
   stroke-width: 3.5;
 }
 .orb .ring {
   fill: none;
-  stroke: var(--red-hi);
+  stroke: var(--accent-hi);
   stroke-width: 1.5;
 }
 .orb .node circle {
   fill: var(--bg);
-  stroke: var(--red-hi);
+  stroke: var(--accent-hi);
   stroke-width: 2.4;
   transition: fill 0.15s;
 }
@@ -456,7 +502,7 @@ button {
 }
 .orb .node:hover circle,
 .orb .node:focus-visible circle {
-  fill: var(--red-hi);
+  fill: var(--accent-hi);
 }
 .orb .node:hover text,
 .orb .node:focus-visible text {
@@ -498,7 +544,7 @@ button {
 .rail a:not(.more) {
   color: var(--hi);
   text-decoration: underline;
-  text-decoration-color: var(--red);
+  text-decoration-color: var(--accent);
   text-underline-offset: 4px;
 }
 .body {
@@ -557,7 +603,7 @@ button {
 }
 .picked-count::before {
   content: counter(picked);
-  color: var(--red-hi);
+  color: var(--accent-hi);
   font-weight: 700;
 }
 .skills:has(:checked) .picked {
@@ -576,8 +622,8 @@ button {
   text-transform: uppercase;
 }
 .clear:hover {
-  border-color: var(--red);
-  color: var(--red-hi);
+  border-color: var(--accent);
+  color: var(--accent-hi);
 }
 .chips {
   display: flex;
@@ -618,13 +664,13 @@ button {
   counter-increment: picked;
 }
 .chip input:checked + span {
-  border-color: var(--red);
-  background: var(--red);
+  border-color: var(--accent);
+  background: var(--accent);
   color: var(--bg);
   font-weight: 700;
 }
 .chip input:focus-visible + span {
-  outline: 2px solid var(--red-hi);
+  outline: 2px solid var(--accent-hi);
   outline-offset: 3px;
 }
 .skills:has(:checked) .chip input:not(:checked) + span {
@@ -723,7 +769,7 @@ button {
   text-transform: uppercase;
 }
 .status-active {
-  background: var(--red);
+  background: var(--accent);
   color: var(--bg);
 }
 .status-stop {
@@ -741,7 +787,7 @@ button {
 }
 .title {
   margin-bottom: 22px;
-  color: var(--red);
+  color: var(--accent);
   font: 400 clamp(52px, 7vw, 84px)/0.95 var(--display);
   letter-spacing: 0.015em;
   text-transform: uppercase;
@@ -777,7 +823,7 @@ button {
   top: 0;
   bottom: 0;
   width: 3px;
-  background: var(--red);
+  background: var(--accent);
   transform: scaleY(0);
   transform-origin: top;
   transition: transform 0.18s;
@@ -802,7 +848,7 @@ button {
   font: 500 1.12rem/1.45 var(--mono);
 }
 .post-row:hover h3 {
-  color: var(--red-hi);
+  color: var(--accent-hi);
 }
 .post-row p {
   color: var(--ink-2);
@@ -845,7 +891,7 @@ button {
 .note {
   margin-top: 28px;
   padding: 12px 18px;
-  border-left: 3px solid var(--red);
+  border-left: 3px solid var(--accent);
   background: var(--panel);
   color: var(--ink-2);
   font-size: 0.88rem;
@@ -898,7 +944,7 @@ button {
 .prose h2::before,
 .prose h3::before {
   content: '# ';
-  color: var(--red);
+  color: var(--accent);
 }
 .prose a {
   text-decoration: underline;
@@ -923,14 +969,14 @@ button {
   position: absolute;
   left: -1.4em;
   top: 0.15em;
-  color: var(--red);
+  color: var(--accent);
   font-size: 0.8em;
 }
 .prose ol {
   list-style: decimal;
 }
 .prose ol > li::marker {
-  color: var(--red-hi);
+  color: var(--accent-hi);
 }
 .prose li + li,
 .prose li > ul,
@@ -940,7 +986,7 @@ button {
 .prose blockquote {
   margin: 1.5em 0 0;
   padding: 4px 0 4px 20px;
-  border-left: 3px solid var(--red);
+  border-left: 3px solid var(--accent);
   color: var(--hi);
 }
 .prose blockquote > * + * {
@@ -1023,8 +1069,8 @@ button {
   text-transform: uppercase;
 }
 .code-copy:hover {
-  border-color: var(--red);
-  color: var(--red-hi);
+  border-color: var(--accent);
+  color: var(--accent-hi);
 }
 .code pre,
 .prose > pre {
@@ -1063,17 +1109,17 @@ button {
   user-select: none;
 }
 .ln.hl {
-  border-left-color: var(--red);
-  background: rgba(220, 31, 58, 0.13);
+  border-left-color: var(--accent);
+  background: var(--accent-tint);
 }
 .tok-kw {
-  color: var(--red-hi);
+  color: var(--accent-hi);
 }
 .tok-str {
-  color: var(--pink);
+  color: var(--accent-2);
 }
 .tok-num {
-  color: var(--pink);
+  color: var(--accent-2);
 }
 .tok-cm {
   color: var(--ink-3);

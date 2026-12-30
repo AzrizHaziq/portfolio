@@ -11,3 +11,7 @@ mise.local.toml
 
 .DS_Store
 .idea
+
+# Vercel link (npx vercel link)
+.vercel
+.env*
