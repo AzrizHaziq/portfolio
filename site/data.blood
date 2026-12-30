@@ -1,0 +1,48 @@
+namespace site
+
+// What the pages are about: personal-data.json, read at build time, and the
+// links that never were in it.
+
+@derive(std.Json)
+pub struct Project {
+    name: str
+    github_url: str
+    web_url: str
+    descriptions: str
+    build_with: Vec<str>
+    img: str
+    /// "active", "stop" or "archive".
+    status: str
+}
+
+@derive(std.Json)
+pub struct Person {
+    alias: str
+    name: str
+    email: str
+    whoami: Vec<str>
+    skills: Vec<str>
+    projects: Vec<Project>
+}
+
+pub struct Social {
+    name: str
+    url: str
+}
+
+pub const REPO: str = "https://github.com/AzrizHaziq/portfolio"
+
+pub fn socials() -> Vec<Social> {
+    [
+        Social { name: "github", url: "https://github.com/azrizhaziq" },
+        Social { name: "linkedin", url: "https://www.linkedin.com/in/azriz-haziq-jasni-5876ab143/" },
+        Social { name: "twitter", url: "https://twitter.com/azrizhaziq" },
+        Social { name: "stackoverflow", url: "https://stackoverflow.com/users/3648961/azriz" },
+        Social { name: "dev.to", url: "https://dev.to/azrizhaziq" },
+        Social { name: "medium", url: "https://azrizhaziq.medium.com/" },
+    ]
+}
+
+pub fn load_person(path: str) -> Person needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    std.json.decode<Person>(std.sys.Fs.read_text(path)?)?
+}

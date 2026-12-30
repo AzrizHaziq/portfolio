@@ -1,0 +1,15 @@
+/// azrizhaziq.com: a static site generator built on blood-web. `site.main`
+/// writes every page into the output directory (see mise.toml).
+Package {
+    name: "site"
+    src: "."
+    entry: "site.main"
+    // .Env: the output directory argument, BASE_URL, GA and DRAFTS.
+    caps: [.Fs, .Stdio, .Env]
+    test_caps: []
+    deps: [
+        Dep { name: "web", caps: [] }
+        Dep { name: "web_build", caps: [.Fs, .Stdio] }
+        Dep { name: "md", source: .Blood }
+    ]
+}

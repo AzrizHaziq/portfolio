@@ -1,0 +1,413 @@
+namespace site
+
+// The pages: home, side projects, blogs, a post, and the 404.
+
+/// The hand that waves, in each of its tones.
+priv const HANDS: [str; 6] = ["👋", "👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿"]
+
+/// How many columns `s` takes in a mono face: an emoji takes two.
+pub fn columns(s: str) -> u64 {
+    let n: u64 = 0
+    for c in s.chars() {
+        // U+FE0F only asks for the emoji form of what came before it.
+        if c == 65039u32 { continue }
+        n += if c >= 9728u32 { 2u64 } else { 1u64 }
+    }
+    n
+}
+
+/// The seconds a typed phrase has: typed, held, then deleted.
+priv const TURN: u64 = 4
+
+priv fn percent(hundredths: u64) -> str {
+    let rest = hundredths % 100u64
+    if rest < 10u64 { "${hundredths / 100u64}.0${rest}%" } else { "${hundredths / 100u64}.${rest}%" }
+}
+
+/// The typewriter's keyframes when `count` phrases share a cycle. A phrase
+/// is typed in the first 30% of its turn, held to 78% and deleted by 96%;
+/// then its width stays closed and its cursor off until its next turn.
+pub fn typer_keyframes(count: u64) -> str {
+    let turn = 10000u64 / std.num.max(count, 1u64)
+    let open = "{max-width:calc((var(--n) + 1) * 1ch);border-color:var(--red)}"
+    let shut = "{max-width:0;border-color:var(--red)}"
+    let off = "{max-width:0;border-color:transparent}"
+    "@keyframes type{0%${shut}${percent(turn * 30u64 / 100u64)}${open}${percent(turn * 78u64 / 100u64)}${open}${percent(turn * 96u64 / 100u64)}${shut}${percent(turn * 96u64 / 100u64 + 1u64)}${off}100%${off}}"
+}
+
+// ----- shared pieces ------------------------------------------------------------------
+
+priv fn project_card(mut v: web.View<web.Empty>, p: Project) {
+    let href = if p.web_url.is_empty() { p.github_url.clone() } else { p.web_url.clone() }
+    let status = "status status-${p.status}"
+    v.el("article", class: "project") { v =>
+        v.link(href, class: "shot", label: p.name) { v =>
+            v.attr("target", "_blank")
+            v.attr("rel", "noopener noreferrer")
+            v.el("img") { v =>
+                v.attr("src", url_path(p.img))
+                v.attr("alt", "")
+                v.attr("loading", "lazy")
+                v.attr("width", "1280")
+                v.attr("height", "720")
+            }
+        }
+        v.div(class: "project-body") { v =>
+            v.div(class: "project-head") { v =>
+                v.h3 { v => v.text(p.name) }
+                v.span(class: status) { v => v.text(p.status) }
+            }
+            v.p { v => v.text(p.descriptions) }
+            tag_list(mut v, p.build_with)
+            v.p(class: "links") { v =>
+                if !p.web_url.is_empty() { out_link(mut v, p.web_url, "visit") }
+                if !p.github_url.is_empty() { out_link(mut v, p.github_url, "source") }
+            }
+        }
+    }
+}
+
+priv fn post_row(mut v: web.View<web.Empty>, p: Post) {
+    v.li { v =>
+        v.link("/blogs/${p.slug}/", class: "post-row") { v =>
+            v.el("time") { v =>
+                v.attr("datetime", p.date)
+                v.text(format_date(p.date))
+            }
+            v.h3 { v => v.text(p.title) }
+            v.p { v => v.text(p.description) }
+            tag_list(mut v, p.tags)
+        }
+    }
+}
+
+priv fn page_head(mut v: web.View<web.Empty>, title: str, lede: (mut web.View<web.Empty>) -> ()) {
+    v.header(class: "page-head") { v =>
+        v.h1(class: "title") { v => v.text(title) }
+        v.p(class: "lede") { v => lede(mut v) }
+    }
+}
+
+// ----- home ---------------------------------------------------------------------------
+
+priv fn hero(mut v: web.View<web.Empty>, ctx: Ctx, orb: str) {
+    v.section(class: "hero", id: "top") { v =>
+        v.div(class: "hero-text") { v =>
+            v.p(class: "hello") { v =>
+                v.text("hi ")
+                v.span(class: "wave", decorative: true) { v =>
+                    for i in 0..HANDS.len() {
+                        v.span { v =>
+                            v.attr("style", "--i:${i}")
+                            v.text(HANDS[i])
+                        }
+                    }
+                }
+                v.text(" i'm")
+            }
+            v.h1(class: "wordmark") { v => v.text(ctx.person.alias) }
+            v.p(class: "tagline") { v =>
+                v.text("a ")
+                stamp(mut v, "javascript developer")
+                v.text(" from ")
+                stamp(mut v, "malaysia")
+                v.text(".")
+                v.leaf("br")
+                v.text("i build ")
+                stamp(mut v, "side projects")
+                v.text(" and write ")
+                stamp(mut v, "blogs")
+                v.text(".")
+                v.leaf("br")
+                stamp(mut v, "non stop")
+                v.text(" learning something new.")
+            }
+            // The typewriter: every phrase is in the page, and the stylesheet
+            // types them one after another (--i is its turn, --n its width).
+            v.p(class: "typer") { v =>
+                v.attr("style", "--slot:${TURN}s;--total:${(ctx.person.whoami.len() + 1u64) * TURN}s")
+                v.span(class: "prompt", decorative: true) { v => v.text("$$ whoami") }
+                v.span(class: "typed-set") { v =>
+                    for i in 0..ctx.person.whoami.len() {
+                        let phrase = ctx.person.whoami[i]
+                        v.span(class: "typed") { v =>
+                            v.attr("style", "--i:${i};--n:${columns(phrase)}")
+                            v.text(phrase)
+                        }
+                    }
+                    let bet = "Always bet on JS"
+                    v.span(class: "typed") { v =>
+                        v.attr("style", "--i:${ctx.person.whoami.len()};--n:${columns(bet)}")
+                        v.text(bet)
+                    }
+                }
+            }
+            v.p(class: "links") { v =>
+                for s in socials() { out_link(mut v, s.url, s.name) }
+            }
+        }
+        v.el("figure", class: "hero-art") { v =>
+            raw(mut v, orb)
+            v.el("figcaption") { v =>
+                v.text("everything here is one hop away.")
+                v.span(class: "todo") { v =>
+                    v.span(class: "tri", decorative: true) { v => v.text(" ▸ ") }
+                    v.text("pick a node.")
+                }
+            }
+        }
+    }
+}
+
+priv fn fact(mut v: web.View<web.Empty>, name: str, value: (mut web.View<web.Empty>) -> ()) {
+    v.div(class: "fact") { v =>
+        v.el("dt") { v => v.text(name) }
+        v.el("dd") { v => value(mut v) }
+    }
+}
+
+priv fn about(mut v: web.View<web.Empty>, ctx: Ctx) {
+    sec(mut v, "about") { v =>
+        rail(mut v, "about", "whoami") { v =>
+            v.p { v =>
+                v.text("hey, thanks for visiting. this is the place where you can find my ")
+                v.link("/side-projects/") { v => v.text("side projects") }
+                v.text(" and ")
+                v.link("/blogs/") { v => v.text("blogs") }
+                v.text(". hope you enjoy it, and do share it with others 🙂.")
+            }
+        }
+        sec_body(mut v) { v =>
+            v.el("dl", class: "facts") { v =>
+                fact(mut v, "name") { v => v.text(ctx.person.name) }
+                fact(mut v, "does") { v => v.text("javascript developer") }
+                fact(mut v, "from") { v => v.text("malaysia") }
+                fact(mut v, "likes") { v => v.text("cats, unit and e2e tests, readable code") }
+                fact(mut v, "hates") { v =>
+                    v.text("js. ")
+                    v.span(class: "dim") { v => v.text("just kidding 🙂") }
+                }
+                fact(mut v, "bets on") { v =>
+                    stamp(mut v, "js")
+                    stamp(mut v, "ts")
+                    v.span(class: "stamp ghost") { v => v.text("rust*") }
+                    v.span(class: "stamp ghost") { v => v.text("deno*") }
+                    v.span(class: "dim") { v => v.text(" * still learning") }
+                }
+                fact(mut v, "reach") { v => out_link(mut v, "mailto:${ctx.person.email}", ctx.person.email) }
+            }
+        }
+    }
+}
+
+priv fn skills(mut v: web.View<web.Empty>, ctx: Ctx) {
+    sec(mut v, "skills") { v =>
+        rail(mut v, "skills", "skills") { v =>
+            v.p { v => v.text("what i work with, and a few things i care about.") }
+            v.p(class: "dim") { v => v.text("no script: each one is a checkbox, and the stylesheet does the counting.") }
+        }
+        sec_body(mut v) { v =>
+            // The count comes after the skills in the markup, since a CSS
+            // counter only knows what is before it; the stylesheet puts it on top.
+            v.el("form", class: "skills") { v =>
+                v.ul(class: "chips") { v =>
+                    for i in 0..ctx.person.skills.len() {
+                        let skill = ctx.person.skills[i]
+                        v.li { v =>
+                            v.attr("style", "--i:${i}")
+                            v.label(class: "chip") { v =>
+                                v.el("input") { v =>
+                                    v.attr("type", "checkbox")
+                                    v.attr("name", "skill")
+                                    v.attr("value", skill)
+                                }
+                                v.span { v => v.text(skill) }
+                            }
+                        }
+                    }
+                }
+                v.div(class: "skills-bar") { v =>
+                    v.p(class: "instruction idle") { v =>
+                        v.text("${ctx.person.skills.len()} of them.")
+                        v.span(class: "todo") { v =>
+                            v.span(class: "tri", decorative: true) { v => v.text(" ▸ ") }
+                            v.text("click the ones you need.")
+                        }
+                    }
+                    v.p(class: "picked") { v =>
+                        v.span(class: "picked-count") { v => v.text(" selected") }
+                        v.el("button", class: "clear") { v =>
+                            v.attr("type", "reset")
+                            v.text("clear")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn work(mut v: web.View<web.Empty>, ctx: Ctx) {
+    sec(mut v, "projects") { v =>
+        rail(mut v, "projects", "side projects") { v =>
+            v.p { v =>
+                v.text("i use my ")
+                stamp(mut v, "free time")
+                v.text(" to build something great.")
+            }
+            v.link("/side-projects/", class: "more") { v => v.text("all ${ctx.person.projects.len()} side projects →") }
+        }
+        sec_body(mut v) { v =>
+            v.div(class: "projects") { v =>
+                let shown: u64 = 0
+                for p in ctx.person.projects {
+                    if p.status == "active" && shown < 2u64 {
+                        project_card(mut v, p)
+                        shown += 1u64
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn writing(mut v: web.View<web.Empty>, posts: [Post]) {
+    sec(mut v, "writing") { v =>
+        rail(mut v, "writing", "blogs") { v =>
+            v.p { v => v.text("notes on javascript, angular, react, vim, and how i learn.") }
+            v.link("/blogs/", class: "more") { v => v.text("all ${posts.len()} posts →") }
+        }
+        sec_body(mut v) { v =>
+            v.el("ol", class: "posts") { v =>
+                for i in 0..std.num.min(posts.len(), 3u64) { post_row(mut v, posts[i]) }
+            }
+        }
+    }
+}
+
+pub fn home_page(ctx: Ctx, posts: [Post], orb: str) -> str {
+    let m = PageMeta {
+        title: "👋🏼, I'm Azriz Haziq Jasni",
+        description: "Welcome to my website, hope you enjoy",
+        path: "/",
+        style: typer_keyframes(ctx.person.whoami.len() + 1u64),
+    }
+    document(ctx, m) { v =>
+        hero(mut v, ctx, orb)
+        about(mut v, ctx)
+        skills(mut v, ctx)
+        work(mut v, ctx)
+        writing(mut v, posts)
+    }
+}
+
+// ----- side projects ------------------------------------------------------------------
+
+pub fn projects_page(ctx: Ctx) -> str {
+    let m = PageMeta {
+        title: "List of my side projects",
+        description: "I use my free time to build something great.",
+        path: "/side-projects/",
+        image: "/assets/routes/side-projects.png",
+        image_alt: "I use my free time to build something great.",
+    }
+    document(ctx, m) { v =>
+        page_head(mut v, "side projects") { v =>
+            v.text("i use my ")
+            stamp(mut v, "free time")
+            v.text(" to build something great. ${ctx.person.projects.len()} so far.")
+        }
+        v.div(class: "projects wide") { v =>
+            for p in ctx.person.projects { project_card(mut v, p) }
+        }
+    }
+}
+
+// ----- blogs --------------------------------------------------------------------------
+
+pub fn blogs_page(ctx: Ctx, posts: [Post]) -> str {
+    let m = PageMeta {
+        title: "Enjoy reading 😀",
+        description: "Do share the post if you find interesting",
+        path: "/blogs/",
+        image: "/assets/routes/blogs.png",
+        image_alt: "Hope you enjoy reading my writings",
+    }
+    document(ctx, m) { v =>
+        page_head(mut v, "blogs") { v =>
+            v.text("enjoy reading 😀. do ")
+            stamp(mut v, "share")
+            v.text(" a post if you find it interesting. ${posts.len()} so far.")
+        }
+        v.el("ol", class: "posts wide") { v =>
+            for i in 0..posts.len() { post_row(mut v, posts[i]) }
+        }
+    }
+}
+
+pub fn post_page(ctx: Ctx, p: Post) -> str {
+    let m = PageMeta {
+        title: p.title.clone(),
+        description: p.description.clone(),
+        path: "/blogs/${p.slug}/",
+        image: "/assets/blogs/${p.slug}.png",
+        image_alt: p.title.clone(),
+        kind: "article",
+        published: p.date.clone(),
+        tags: p.tags.clone(),
+    }
+    // The comments are the ones the post had at its address before this
+    // site was rebuilt: utterances finds the issue named by that address.
+    let comments = "<script src=\"https://utteranc.es/client.js\" repo=\"azrizhaziq/portfolio\" issue-term=\"${ctx.origin}/blogs/${p.slug}\" label=\"blog-comment\" theme=\"github-dark\" crossorigin=\"anonymous\" async></script>"
+    document(ctx, m) { v =>
+        v.el("article", class: "post") { v =>
+            v.header(class: "post-head") { v =>
+                v.link("/blogs/", class: "more") { v => v.text("← all posts") }
+                v.h1 { v => v.text(p.title) }
+                v.p(class: "post-meta") { v =>
+                    v.el("time") { v =>
+                        v.attr("datetime", p.date)
+                        v.text(format_date(p.date))
+                    }
+                    v.span(decorative: true) { v => v.text(" · ") }
+                    v.text("${p.minutes} min read")
+                }
+                tag_list(mut v, p.tags)
+            }
+            if !p.devto.is_empty() {
+                v.p(class: "note") { v =>
+                    v.text("first published on dev.to. its embeds are links here: ")
+                    out_link(mut v, p.devto, "read it on dev.to")
+                }
+            }
+            v.div(class: "prose") { v => raw(mut v, p.html) }
+        }
+        v.section(class: "comments", label: "comments") { v =>
+            v.h2 { v => v.text("comments") }
+            raw(mut v, comments)
+        }
+    }
+}
+
+// ----- 404 ----------------------------------------------------------------------------
+
+pub fn not_found_page(ctx: Ctx, cat: str) -> str {
+    let m = PageMeta {
+        title: "Hi seem you have lost",
+        description: "This page does not exist. The home page does: ${ctx.origin}",
+        path: "/404.html",
+        noindex: true,
+    }
+    document(ctx, m) { v =>
+        v.section(class: "lost") { v =>
+            raw(mut v, cat)
+            v.h1(class: "wordmark") { v => v.text("404") }
+            v.p(class: "tagline") { v =>
+                v.text("hi, seems you are ")
+                stamp(mut v, "lost")
+                v.text(".")
+            }
+            v.link("/", class: "more") { v => v.text("← take me home") }
+        }
+    }
+}

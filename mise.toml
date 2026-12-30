@@ -1,0 +1,69 @@
+# Tools and tasks for this site. `mise install` gets the tools, `mise tasks`
+# lists the tasks, `mise run <task>` runs one. Three more tasks are scripts in
+# mise-tasks/: `dev`, `verify` and `og`.
+
+[tools]
+# The Blood compiler. Keep it the same as `toolchain` in workspace.blood.
+"github:anomalyco/blood" = "0.0.26"
+# Only for the local preview: bun runs blood-web's static server, and
+# watchexec rebuilds when a file changes (`mise run serve`, `mise run dev`).
+bun = "1"
+watchexec = "2"
+
+[env]
+# blood-web has no releases yet, so the framework is pinned to a commit.
+# `mise run setup` fetches it into .blood-web/.
+BLOOD_WEB_REPO = "https://github.com/anomalyco/blood-web.git"
+BLOOD_WEB_REV = "84b98590412bd3a321cf437b4eb7f6838eec04ff"
+# The site's address (canonical URLs, link previews, comments) and the
+# Google Analytics ID. Empty GA: no analytics script.
+BASE_URL = "https://azrizhaziq.dev"
+GA = "UA-131038700-2"
+
+# Optional, for one run (`DRAFTS=1 mise run build`) or this machine only
+# (mise.local.toml, which Git ignores):
+#   DRAFTS = "1"        also build posts with `published: false`
+#   DEVTO_TOKEN = "..." for `mise run devto`. A secret: keep it in mise.local.toml only.
+
+[tasks.setup]
+description = "Fetch blood-web at the pinned commit into .blood-web/"
+run = '''
+if [ "$(git -C .blood-web rev-parse HEAD 2>/dev/null)" != "$BLOOD_WEB_REV" ]; then
+  rm -rf .blood-web
+  git init -q .blood-web
+  git -C .blood-web remote add origin "$BLOOD_WEB_REPO"
+  git -C .blood-web fetch -q --depth 1 origin "$BLOOD_WEB_REV"
+  git -C .blood-web -c advice.detachedHead=false checkout -q FETCH_HEAD
+  echo "blood-web: $BLOOD_WEB_REV"
+fi
+'''
+
+[tasks.check]
+description = "Typecheck and lint the site's Blood code"
+depends = ["setup"]
+run = ["blood check site", "blood lint site"]
+
+[tasks.test]
+description = "Run the site's unit tests"
+depends = ["setup"]
+run = "blood test site --engine native"
+
+[tasks.build]
+description = "Build the static site into dist/"
+depends = ["setup"]
+run = [
+  "mkdir -p target",
+  "blood build site.main -o target/site-build",
+  # Emptied, not removed: `mise run dev` keeps watching the directory.
+  "mkdir -p dist && find dist -mindepth 1 -delete",
+  "./target/site-build dist",
+]
+
+[tasks.serve]
+description = "Build, then preview dist/ on http://localhost:4173"
+depends = ["build"]
+run = "bun .blood-web/js/serve.mjs dist 4173"
+
+[tasks.clean]
+description = "Remove build output"
+run = "rm -rf dist target"

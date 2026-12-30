@@ -1,49 +1,13 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# build output
+/dist
+/target
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
+# blood-web, fetched by `mise run setup` at the commit pinned in mise.toml
+/.blood-web
 
-# testing
-/coverage
+# local settings (GA and the like)
+mise.local.toml
+.env
 
-# next.js
-/.next/
-/out/
-.idea
-
-# production
-/build
-
-# misc
 .DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# local env files
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# vercel
-.vercel
-
-.yarn/*
-!.yarn/cache
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions
-
-/public/sitemap.xml
-/public/robots.txt
-/public/fallback*.js
-/public/sw*
-/public/workbox*
+.idea

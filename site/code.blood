@@ -1,0 +1,219 @@
+namespace site
+
+// A fenced code block as HTML. Its info string is `lang`, `lang:title` or
+// either with `{1,3-4}` after it, the lines to mark. Each line is a
+// `<span class="ln">`, so the stylesheet can number and mark it, and a
+// small tokenizer colours comments, strings, numbers and keywords.
+
+priv const KEYWORDS: str = " abstract as async await break case catch class const continue declare default delete do else enum export extends false finally for from function get if implements import in instanceof interface let namespace new null of private protected public readonly return set static super switch this throw true try type typeof undefined var void while yield "
+
+priv struct Lines {
+    n: u64
+    marks: Vec<u64>
+}
+
+/// The lines an info string marks: "js {1,3-4}" marks 1, 3 and 4.
+pub fn marked_lines(info: str) -> Vec<u64> {
+    let marks: Vec<u64> = []
+    let open = info.find("{") ?? info.len()
+    let close = info.find("}") ?? info.len()
+    if open >= close { return marks }
+    let spec = info[(open + 1u64)..close].clone()
+    for part in spec.split(",") {
+        let p = part.trim()
+        let dash = p.find("-") ?? p.len()
+        let from = std.num.parse_u64(p[0u64..dash].trim()) ?? 0u64
+        let to = if dash < p.len() { std.num.parse_u64(p[(dash + 1u64)..p.len()].trim()) ?? 0u64 } else { from }
+        if from > 0u64 && to >= from && to - from < 1000u64 {
+            for n in from..(to + 1u64) { marks.push(n) }
+        }
+    }
+    marks
+}
+
+priv fn push_escaped(mut o: std.bytes.Bytes, c: u8) {
+    if c == '&' {
+        o.push_str("&amp;")
+    } else if c == '<' {
+        o.push_str("&lt;")
+    } else if c == '>' {
+        o.push_str("&gt;")
+    } else if c == '"' {
+        o.push_str("&quot;")
+    } else {
+        o.push_byte(c)
+    }
+}
+
+priv fn push_escaped_str(mut o: std.bytes.Bytes, s: str) {
+    for i in 0..s.len() { push_escaped(mut o, s.byte(i)) }
+}
+
+priv fn open_line(mut o: std.bytes.Bytes, l: Lines) {
+    o.push_str(if l.marks.contains(l.n) { "<span class=\"ln hl\">" } else { "<span class=\"ln\">" })
+}
+
+priv fn open_token(mut o: std.bytes.Bytes, cls: str) {
+    if !cls.is_empty() {
+        o.push_str("<span class=\"")
+        o.push_str(cls)
+        o.push_str("\">")
+    }
+}
+
+priv fn close_token(mut o: std.bytes.Bytes, cls: str) {
+    if !cls.is_empty() { o.push_str("</span>") }
+}
+
+/// `code[a..b]` as one token of class `cls` (none if empty). A token that
+/// runs over a line's end is closed there and opened again on the next.
+priv fn put(mut o: std.bytes.Bytes, mut l: Lines, code: [u8], a: u64, b: u64, cls: str) {
+    if a >= b { return }
+    open_token(mut o, cls)
+    for i in a..b {
+        let c = code[i]
+        if c == '\n' {
+            close_token(mut o, cls)
+            o.push_str("\n</span>")
+            l.n += 1u64
+            open_line(mut o, l)
+            open_token(mut o, cls)
+        } else {
+            push_escaped(mut o, c)
+        }
+    }
+    close_token(mut o, cls)
+}
+
+priv fn is_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+priv fn is_word(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || is_digit(b) || b == '_' || b == '$'
+}
+
+/// Where `needle` next starts in `code` at or after `from`, or `code`'s length.
+priv fn find_bytes(code: [u8], needle: str, from: u64) -> u64 {
+    let n = needle.len()
+    let i = from
+    while i + n <= code.len() {
+        let same = for k in 0..n {
+            if code[i + k] != needle.byte(k) { break false }
+        } else {
+            true
+        }
+        if same { return i }
+        i += 1u64
+    }
+    code.len()
+}
+
+/// The end of the string that opens at `i` with `quote`: past its closing
+/// quote, or at the line's end for a quote that is not a backtick.
+priv fn string_end(code: [u8], i: u64, quote: u8) -> u64 {
+    let j = i + 1u64
+    while j < code.len() {
+        let c = code[j]
+        if c == '\\' {
+            j += 2u64
+        } else if c == quote {
+            return j + 1u64
+        } else if c == '\n' && quote != '`' {
+            return j
+        } else {
+            j += 1u64
+        }
+    }
+    code.len()
+}
+
+/// JavaScript, TypeScript and CSS: comments, strings, numbers, keywords.
+priv fn tokens_c(mut o: std.bytes.Bytes, mut l: Lines, code: [u8], line_comments: bool) {
+    let n = code.len()
+    let i: u64 = 0
+    while i < n {
+        let c = code[i]
+        let next: u8 = if i + 1u64 < n { code[i + 1u64] } else { 0u8 }
+        let j = i + 1u64
+        let cls = ""
+        if c == '/' && next == '*' {
+            j = std.num.min(find_bytes(code, "*/", i + 2u64) + 2u64, n)
+            cls = "tok-cm"
+        } else if c == '/' && next == '/' && line_comments {
+            j = find_bytes(code, "\n", i)
+            cls = "tok-cm"
+        } else if c == '"' || c == '\'' || c == '`' {
+            j = std.num.min(string_end(code, i, c), n)
+            cls = "tok-str"
+        } else if is_word(c) {
+            while j < n && is_word(code[j]) { j += 1u64 }
+            if is_digit(c) {
+                cls = "tok-num"
+            } else {
+                let word = std.text.from_utf8_slice(code[i..j]) ?? ""
+                if KEYWORDS.contains(" ${word} ") { cls = "tok-kw" }
+            }
+        }
+        put(mut o, mut l, code, i, j, cls)
+        i = j
+    }
+}
+
+/// HTML: comments, tag names, and the strings inside a tag.
+priv fn tokens_html(mut o: std.bytes.Bytes, mut l: Lines, code: [u8]) {
+    let n = code.len()
+    let i: u64 = 0
+    let in_tag = false
+    while i < n {
+        let c = code[i]
+        let j = i + 1u64
+        let cls = ""
+        if !in_tag && c == '<' && find_bytes(code, "<!--", i) == i {
+            j = std.num.min(find_bytes(code, "-->", i) + 3u64, n)
+            cls = "tok-cm"
+        } else if !in_tag && c == '<' {
+            in_tag = true
+            if j < n && code[j] == '/' { j += 1u64 }
+            put(mut o, mut l, code, i, j, "")
+            i = j
+            while j < n && (is_word(code[j]) || code[j] == '-') { j += 1u64 }
+            cls = "tok-kw"
+        } else if in_tag && c == '>' {
+            in_tag = false
+        } else if in_tag && (c == '"' || c == '\'') {
+            j = std.num.min(string_end(code, i, c), n)
+            cls = "tok-str"
+        }
+        put(mut o, mut l, code, i, j, cls)
+        i = j
+    }
+}
+
+pub fn code_block(info: str, code: str) -> str {
+    let brace = info.find("{") ?? info.len()
+    let head = info[0u64..brace].trim()
+    let colon = head.find(":") ?? head.len()
+    let lang = head[0u64..colon].trim()
+    let title = if colon < head.len() { head[(colon + 1u64)..head.len()].trim() } else { "" }
+    let source = if code.ends_with("\n") { code[0u64..(code.len() - 1u64)] } else { code[0u64..code.len()] }
+    let bytes = std.bytes.of_str(source)
+
+    let o = std.bytes.Bytes.with_capacity(code.len() * 2u64 + 256u64)
+    o.push_str("<figure class=\"code\"><figcaption><span class=\"code-name\">")
+    push_escaped_str(mut o, if title.is_empty() { lang } else { title })
+    o.push_str("</span><button type=\"button\" class=\"code-copy\" data-bw-tap=\"copy\" data-bw-done=\"copied\" data-bw-copy=\"")
+    push_escaped_str(mut o, source)
+    o.push_str("\">copy</button></figcaption><pre><code>")
+    let l = Lines { n: 1u64, marks: marked_lines(info) }
+    open_line(mut o, l)
+    if lang == "js" || lang == "javascript" || lang == "jsx" || lang == "ts" || lang == "typescript" || lang == "tsx" {
+        tokens_c(mut o, mut l, bytes, true)
+    } else if lang == "css" {
+        tokens_c(mut o, mut l, bytes, false)
+    } else if lang == "html" {
+        tokens_html(mut o, mut l, bytes)
+    } else {
+        put(mut o, mut l, bytes, 0u64, bytes.len(), "")
+    }
+    o.push_str("</span></code></pre></figure>\n")
+    std.text.from_utf8_lossy(o.view_of())
+}

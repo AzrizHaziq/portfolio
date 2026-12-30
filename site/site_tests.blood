@@ -1,0 +1,92 @@
+namespace site
+
+test "front matter splits into pairs and body" {
+    let s = split_front_matter("---\ntitle: Tips: part one\ntags: a, b\npublished: true\n---\n\nHello\n")
+    assert meta_of(s.meta, "title") == "Tips: part one"
+    assert meta_of(s.meta, "published") == "true"
+    assert meta_of(s.meta, "missing") == ""
+    assert s.body == "\nHello\n"
+}
+
+test "a file without front matter is all body" {
+    let s = split_front_matter("# Hello\n")
+    assert s.meta.len() == 0u64
+    assert s.body == "# Hello\n"
+}
+
+test "tags are trimmed and empty ones dropped" {
+    let tags = split_tags("vim, dx ,, developerexperience")
+    assert tags.len() == 3u64
+    assert tags[1] == "dx"
+    assert split_tags("").len() == 0u64
+}
+
+test "dates read as day, month, year" {
+    assert format_date("2021-09-10") == "10 September 2021"
+    assert format_date("2018-11-12") == "12 November 2018"
+    assert format_date("2021-13-01") == "2021-13-01"
+    assert format_date("soon") == "soon"
+}
+
+test "reading time is at least a minute" {
+    assert reading_minutes("") == 1u64
+    assert reading_minutes("one two three") == 1u64
+    let long = ""
+    for _i in 0..401 { long.push("word ") }
+    assert reading_minutes(long) == 3u64
+}
+
+test "an info string's braces mark lines" {
+    let marks = marked_lines("tsx:hello.tsx {1,3-4}")
+    assert marks.len() == 3u64
+    assert marks[0] == 1u64 && marks[1] == 3u64 && marks[2] == 4u64
+    assert marked_lines("js").len() == 0u64
+}
+
+test "a code block has its title, its marked lines and its tokens" {
+    let html = code_block("js:hello.js {2}", "// hi\nconst a = \"<b>\"\n")
+    assert html.contains("<span class=\"code-name\">hello.js</span>")
+    assert html.contains("<span class=\"ln\"><span class=\"tok-cm\">// hi</span>\n</span>")
+    assert html.contains("<span class=\"ln hl\"><span class=\"tok-kw\">const</span> a = <span class=\"tok-str\">&quot;&lt;b&gt;&quot;</span></span>")
+    assert html.contains("data-bw-copy=\"// hi\nconst a = &quot;&lt;b&gt;&quot;\"")
+}
+
+test "a comment over two lines is closed and opened again at the line's end" {
+    let html = code_block("css", "/* a\nb */\n")
+    assert html.contains("<span class=\"ln\"><span class=\"tok-cm\">/* a</span>\n</span><span class=\"ln\"><span class=\"tok-cm\">b */</span></span>")
+}
+
+test "html tags and attribute values are tokens" {
+    let html = code_block("html", "<div class=\"a\">x</div>")
+    assert html.contains("&lt;<span class=\"tok-kw\">div</span> class=<span class=\"tok-str\">&quot;a&quot;</span>&gt;x&lt;/<span class=\"tok-kw\">div</span>&gt;")
+}
+
+test "markdown and fenced code render together" {
+    let html = render_markdown("Hello <kbd>ESC</kbd>\n\n```js\nlet a = 1\n```\n\nBye\n")
+    assert html.contains("<p>Hello <kbd>ESC</kbd></p>")
+    assert html.contains("<figure class=\"code\">")
+    assert html.contains("<span class=\"tok-kw\">let</span> a = <span class=\"tok-num\">1</span>")
+    assert html.contains("<p>Bye</p>")
+}
+
+test "an emoji takes two columns" {
+    assert columns("from Malaysia") == 13u64
+    assert columns("❤️ cats") == 7u64
+}
+
+test "the typewriter's keyframes divide the cycle by the phrases" {
+    let css = typer_keyframes(8u64)
+    assert css.starts_with("@keyframes type{0%{max-width:0;")
+    assert css.contains("}3.75%{max-width:calc(")
+    assert css.contains("}12.00%{max-width:0;border-color:var(--red)}12.01%{max-width:0;border-color:transparent}")
+}
+
+test "a measurement id is only letters, digits and dashes" {
+    assert clean_ga_id(" G-ABC123 ") == "G-ABC123"
+    assert clean_ga_id("x');alert(1)//") == ""
+    assert clean_ga_id("") == ""
+}
+
+test "a path with spaces is a url" {
+    assert url_path("/assets/projects/Typescript & Angular tips.png") == "/assets/projects/Typescript%20%26%20Angular%20tips.png"
+}

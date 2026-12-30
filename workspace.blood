@@ -1,0 +1,10 @@
+// The site (site/) and the two blood-web packages it is built with.
+// `mise run setup` fetches blood-web into .blood-web/ at the commit pinned in mise.toml.
+Workspace {
+    toolchain: "0.0.26"
+    members: [
+        ".blood-web/pkg/web",
+        ".blood-web/pkg/web_build",
+        "site",
+    ]
+}

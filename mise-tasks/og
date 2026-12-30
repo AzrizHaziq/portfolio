@@ -1,0 +1,22 @@
+#!/bin/sh
+#MISE description="Retake the link-preview pictures of the three main pages into public/assets/routes/ (needs Chrome)"
+#MISE depends=["build"]
+set -eu
+
+chrome="${CHROME:-google-chrome}"
+port="${OG_PORT:-4174}"
+
+bun .blood-web/js/serve.mjs dist "$port" >/dev/null 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null' EXIT
+sleep 1
+
+# Reduced motion, so the picture is of the page at rest, not mid-animation.
+shot() {
+  "$chrome" --headless=new --hide-scrollbars --force-prefers-reduced-motion --window-size=1280,720 \
+    --screenshot="$PWD/public/assets/routes/$1.png" "http://localhost:$port$2" >/dev/null 2>&1
+  echo "public/assets/routes/$1.png"
+}
+shot home /
+shot side-projects /side-projects/
+shot blogs /blogs/

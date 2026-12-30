@@ -1,0 +1,12 @@
+#!/bin/sh
+#MISE description="Preview on http://localhost:4173; rebuilds and reloads the browser when a source file changes"
+#MISE depends=["build"]
+set -eu
+
+# The server watches dist/ and tells the open pages to reload.
+bun .blood-web/js/serve.mjs dist "${PORT:-4173}" --dev &
+server=$!
+trap 'kill "$server" 2>/dev/null' EXIT INT TERM
+
+# watchexec runs the build again when a source changes.
+watchexec --postpone --watch site --watch contents --watch public --watch personal-data.json -- mise run build

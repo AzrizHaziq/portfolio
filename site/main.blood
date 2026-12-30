@@ -1,0 +1,70 @@
+namespace site
+
+// The build: `site-build [out_dir]`, run from the repository's root
+// (`mise run build`). It reads personal-data.json, contents/posts/ and
+// public/, and writes the whole site into out_dir (dist/ by default).
+
+priv fn env_or(name: str, fallback: str) -> str needs { std.sys.Env } {
+    let v = std.sys.Env.var(name) ?? ""
+    if v.trim().is_empty() { fallback.clone() } else { v.trim() }
+}
+
+priv fn without_slash(s: str) -> str {
+    if s.ends_with("/") { s[0u64..(s.len() - 1u64)].clone() } else { s.clone() }
+}
+
+priv fn build() -> () needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let args = std.os.args()
+    let out_dir = if args.len() > 0u64 { args[0].clone() } else { "dist" }
+
+    let site = web_build.Site.new(out_dir)
+    site.origin = without_slash(env_or("BASE_URL", "https://azrizhaziq.com"))
+    site.public_dir = "public"
+    site.tap_file = ".blood-web/js/blood-tap.min.js"
+    site.runtime_file = ".blood-web/js/blood-boot.min.js"
+
+    let ctx = Ctx {
+        origin: site.origin.clone(),
+        css: site.add_asset("site.css", "site/styles.css")?,
+        ga_id: clean_ga_id(env_or("GA", "")),
+        person: load_person("personal-data.json")?,
+    }
+    let posts = load_posts("contents/posts", env_or("DRAFTS", "0") == "1")?
+    let orb = std.sys.Fs.read_text("site/art/orb.svg")?
+    let cat = std.sys.Fs.read_text("site/art/404.svg")?
+
+    site.add_html("/", home_page(ctx, posts, orb))
+    site.add_html("/side-projects", projects_page(ctx))
+    site.add_html("/blogs", blogs_page(ctx, posts))
+    for p in posts {
+        site.add_html("/blogs/${p.slug}", post_page(ctx, p))
+    }
+    site.add_html("/404.html", not_found_page(ctx, cat), in_sitemap: false)
+
+    let report = site.build()?
+    std.sys.Stdio.write_out(report.format_table())?
+    ()
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try {
+            build()?
+            true
+        } catch {
+            std.sys.IoError { kind, path } => {
+                std.sys.Stdio.eprintln("build failed: cannot read or write `${path}` (${std.text.show(kind)}). run it from the repository's root, after `mise run setup`.")
+                false
+            }
+            std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("build failed: personal-data.json is not the JSON the site expects")
+                false
+            }
+            _ => {
+                std.sys.Stdio.eprintln("build failed: a file is not valid UTF-8")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}

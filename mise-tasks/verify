@@ -1,0 +1,57 @@
+#!/bin/sh
+#MISE description="Check dist/: every page, post and asset is there, and no local link is broken"
+#MISE depends=["build"]
+set -eu
+
+dist="${1:-dist}"
+fail=0
+problem() { echo "  ✗ $1"; fail=1; }
+
+for f in index.html side-projects/index.html blogs/index.html 404.html sitemap.xml robots.txt _headers \
+  manifest.json static/favicon-32x32.png fonts/anton-latin-400-normal.woff2 fonts/ibm-plex-mono-latin-400-normal.woff2; do
+  [ -f "$dist/$f" ] || problem "missing: $f"
+done
+
+# A published post has its page, is listed in /blogs and is in the sitemap.
+# A draft has no page, unless the build was told to make it (DRAFTS=1).
+posts=0
+drafts=0
+for md in contents/posts/*.md; do
+  name=$(basename "$md" .md)
+  slug=${name#*_}
+  page="$dist/blogs/$slug/index.html"
+  if grep -q '^published: true$' "$md"; then
+    posts=$((posts + 1))
+    if [ ! -f "$page" ]; then
+      problem "post has no page: $slug"
+      continue
+    fi
+    grep -q '<article class="post">' "$page" || problem "not a post page: $slug"
+    grep -q "href=\"/blogs/$slug/\"" "$dist/blogs/index.html" || problem "not listed in /blogs: $slug"
+    grep -q "/blogs/$slug</loc>" "$dist/sitemap.xml" || problem "not in the sitemap: $slug"
+  else
+    drafts=$((drafts + 1))
+    if [ "${DRAFTS:-0}" != "1" ] && [ -e "$dist/blogs/$slug" ]; then
+      problem "a draft was built: $slug"
+    fi
+  fi
+done
+
+# Every local href and src, in every page, names a file in dist/.
+pages=0
+links=0
+for page in $(find "$dist" -name '*.html' | sort); do
+  pages=$((pages + 1))
+  for url in $(grep -o -E '(href|src)="/[^"#?]*' "$page" | sed -E 's/^(href|src)="//' | sort -u); do
+    links=$((links + 1))
+    path=$(printf '%s' "$url" | sed 's/%20/ /g; s/%26/\&/g')
+    [ -f "$dist$path" ] || [ -f "$dist${path%/}/index.html" ] || problem "broken link in ${page#"$dist"/}: $url"
+  done
+done
+
+echo "$dist: $pages pages, $posts posts ($drafts drafts left out), $links local links"
+if [ "$fail" -ne 0 ]; then
+  echo "verify: failed"
+  exit 1
+fi
+echo "verify: ok"

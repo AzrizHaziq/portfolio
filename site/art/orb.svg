@@ -1,0 +1,46 @@
+<svg class="art orb" viewBox="0 0 500 480" role="group" aria-label="a dithered sphere with five nodes around it: side projects, blogs, skills, github and email">
+<defs>
+<pattern id="orb-d1" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="0.8" fill="#4a4a4a"/></pattern>
+<pattern id="orb-d2" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.5" fill="#6e6e6e"/></pattern>
+<pattern id="orb-d3" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.3" fill="#a2a2a2"/></pattern>
+<pattern id="orb-d4" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="3.2" fill="#e3e1dd"/></pattern>
+<radialGradient id="orb-g2" cx="196" cy="182" r="230" gradientUnits="userSpaceOnUse"><stop offset="0.66" stop-color="#fff"/><stop offset="0.66" stop-color="#000"/></radialGradient>
+<radialGradient id="orb-g3" cx="196" cy="182" r="230" gradientUnits="userSpaceOnUse"><stop offset="0.42" stop-color="#fff"/><stop offset="0.42" stop-color="#000"/></radialGradient>
+<radialGradient id="orb-g4" cx="196" cy="182" r="230" gradientUnits="userSpaceOnUse"><stop offset="0.2" stop-color="#fff"/><stop offset="0.2" stop-color="#000"/></radialGradient>
+<mask id="orb-m2"><rect width="500" height="480" fill="url(#orb-g2)"/></mask>
+<mask id="orb-m3"><rect width="500" height="480" fill="url(#orb-g3)"/></mask>
+<mask id="orb-m4"><rect width="500" height="480" fill="url(#orb-g4)"/></mask>
+<clipPath id="orb-ball"><circle cx="250" cy="240" r="150"/></clipPath>
+</defs>
+<g class="halo" aria-hidden="true">
+<circle cx="250" cy="240" r="176" fill="none" stroke="#2c2c2c" stroke-width="1.2" stroke-dasharray="2 9"/>
+<circle cx="250" cy="240" r="204" fill="none" stroke="#242424" stroke-width="1.2" stroke-dasharray="1 14"/>
+</g>
+<g clip-path="url(#orb-ball)" aria-hidden="true">
+<rect width="500" height="480" fill="url(#orb-d1)"/>
+<rect width="500" height="480" fill="url(#orb-d2)" mask="url(#orb-m2)"/>
+<rect width="500" height="480" fill="url(#orb-d3)" mask="url(#orb-m3)"/>
+<rect width="500" height="480" fill="url(#orb-d4)" mask="url(#orb-m4)"/>
+</g>
+<g class="wires" aria-hidden="true">
+<path class="under" d="M250 240Q330 130 372 92"/><path class="wire" d="M250 240Q330 130 372 92"/>
+<path class="under" d="M250 240Q360 212 438 262"/><path class="wire" d="M250 240Q360 212 438 262"/>
+<path class="under" d="M250 240Q322 330 318 420"/><path class="wire" d="M250 240Q322 330 318 420"/>
+<path class="under" d="M250 240Q150 204 86 122"/><path class="wire out" d="M250 240Q150 204 86 122"/>
+<path class="under" d="M250 240Q132 252 62 316"/><path class="wire out" d="M250 240Q132 252 62 316"/>
+</g>
+<g class="pulses" aria-hidden="true">
+<circle r="4"><animateMotion dur="2.8s" begin="0s" repeatCount="indefinite" path="M250 240Q330 130 372 92"/></circle>
+<circle r="4"><animateMotion dur="2.8s" begin="0.9s" repeatCount="indefinite" path="M250 240Q360 212 438 262"/></circle>
+<circle r="4"><animateMotion dur="2.8s" begin="1.8s" repeatCount="indefinite" path="M250 240Q322 330 318 420"/></circle>
+</g>
+<g class="core" aria-hidden="true">
+<circle class="ring" cx="250" cy="240" r="10"><animate attributeName="r" values="10;26" dur="2.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="2.8s" repeatCount="indefinite"/></circle>
+<circle class="n-core" cx="250" cy="240" r="10"/>
+</g>
+<a class="node" href="/side-projects/"><circle cx="372" cy="92" r="9"/><text x="372" y="70" text-anchor="middle">side projects</text></a>
+<a class="node" href="/blogs/"><circle cx="438" cy="262" r="9"/><text x="438" y="294" text-anchor="middle">blogs</text></a>
+<a class="node" href="#skills"><circle cx="318" cy="420" r="9"/><text x="336" y="425">skills</text></a>
+<a class="node ext" href="https://github.com/azrizhaziq" target="_blank" rel="noopener noreferrer"><circle cx="86" cy="122" r="9"/><text x="86" y="100" text-anchor="middle">github ↗</text></a>
+<a class="node ext" href="mailto:azrizhaziq@gmail.com"><circle cx="62" cy="316" r="9"/><text x="62" y="348" text-anchor="middle">email ↗</text></a>
+</svg>

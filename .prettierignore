@@ -1,5 +1,5 @@
-node_modules
-.next
-yarn.lock
-package-lock.json
+dist
+target
+.blood-web
+contents
 public

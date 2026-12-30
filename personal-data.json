@@ -62,9 +62,8 @@
       "web_url": "",
       "descriptions": "this website made from this repo",
       "build_with": [
-        "nextjs",
-        "tailwind",
-        "playwright"
+        "blood",
+        "blood-web"
       ],
       "img": "https://opengraph.githubassets.com/4f6b603d2f2c39fc587291b277dc1748a0c81bed51b4f4a27fa388b2ade0d42c/AzrizHaziq/portfolio",
       "status": "active"

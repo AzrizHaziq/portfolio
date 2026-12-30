@@ -1,0 +1,245 @@
+namespace site
+
+// What every page shares: the document's head, the bar at the top, the
+// footer, and the small pieces the pages are made of.
+
+/// What the build knows and every page needs.
+pub struct Ctx {
+    /// "https://azrizhaziq.com", without a slash at its end.
+    origin: str
+    /// The stylesheet's URL, with its hash.
+    css: str
+    /// A Google Analytics 4 measurement ID, or empty for none.
+    ga_id: str
+    person: Person
+}
+
+/// A page's own part of the head.
+pub struct PageMeta {
+    title: str
+    description: str
+    /// "/blogs/", with its slashes.
+    path: str
+    /// The Open Graph image, as a path.
+    image: str = "/assets/routes/home.png"
+    image_alt: str = "About Azriz Haziq"
+    /// "website" or "article".
+    kind: str = "website"
+    /// An article's date, "2021-09-10", and its tags.
+    published: str = ""
+    tags: Vec<str> = []
+    noindex: bool = false
+    /// CSS of the page's own, for its head.
+    style: str = ""
+}
+
+priv const SITE_NAME: str = "Azriz Haziq"
+priv const TWITTER: str = "@azrizhaziq"
+priv const THEME: str = "#0a0a0a"
+
+/// The ink's rough edges: SVG filters the stylesheet names (`url(#ink-1)`).
+priv const INK: str = r#"<svg class="defs" aria-hidden="true" width="0" height="0"><defs><filter id="ink-1" x="-4%" y="-25%" width="108%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.04 0.55" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="ink-2" x="-4%" y="-25%" width="108%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.7" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="G" yChannelSelector="R"/></filter><filter id="ink-3" x="-4%" y="-25%" width="108%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.05 0.45" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="B"/></filter><filter id="ink-line" x="-2%" y="-200%" width="104%" height="500%"><feTurbulence type="fractalNoise" baseFrequency="0.08 0.9" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>"#
+
+/// The mark: a cat's head.
+priv const MARK: str = r#"<svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 1.5 7 6.2h6l5-4.7v9.3a8 8 0 0 1-16 0Z"/></svg>"#
+
+/// A measurement ID is letters, digits and dashes; anything else is none.
+pub fn clean_ga_id(raw: str) -> str {
+    let id = raw.trim()
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        let ok = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-'
+        if !ok { return "" }
+    }
+    id
+}
+
+/// A path as a URL: its spaces and ampersands escaped.
+pub fn url_path(path: str) -> str {
+    path.replace(" ", "%20").replace("&", "%26")
+}
+
+priv fn icon(sizes: str, file: str) -> web.Tag {
+    let t = web.Tag.link("icon", "/static/${file}")
+    let typed = web.Tag.attr(move t, "type", "image/png")
+    web.Tag.attr(move typed, "sizes", sizes)
+}
+
+priv fn font(file: str) -> web.Tag {
+    let t = web.Tag.link("preload", "/fonts/${file}")
+    let as_font = web.Tag.attr(move t, "as", "font")
+    let typed = web.Tag.attr(move as_font, "type", "font/woff2")
+    web.Tag.attr(move typed, "crossorigin", "")
+}
+
+priv fn head_tags(ctx: Ctx, m: PageMeta) -> Vec<web.Tag> {
+    let url = "${ctx.origin}${m.path}"
+    let image = "${ctx.origin}${url_path(m.image)}"
+    let more: Vec<web.Tag> = []
+    more.push(web.Tag.meta("color-scheme", "dark"))
+    if !m.noindex {
+        more.push(web.Tag.meta("robots", "index,follow"))
+        more.push(web.Tag.link("canonical", url))
+    }
+    more.push(web.Tag.link("manifest", "/manifest.json"))
+    more.push(icon("196x196", "favicon-196x196.png"))
+    more.push(icon("32x32", "favicon-32x32.png"))
+    more.push(icon("16x16", "favicon-16x16.png"))
+    more.push(web.Tag.link("apple-touch-icon", "/static/apple-touch-icon-152x152.png"))
+    more.push(font("ibm-plex-mono-latin-400-normal.woff2"))
+    more.push(font("anton-latin-400-normal.woff2"))
+
+    more.push(web.Tag.meta("og:title", m.title))
+    more.push(web.Tag.meta("og:type", m.kind))
+    more.push(web.Tag.meta("og:url", url))
+    more.push(web.Tag.meta("og:image", image))
+    more.push(web.Tag.meta("og:image:alt", m.image_alt))
+    more.push(web.Tag.meta("og:site_name", SITE_NAME))
+    more.push(web.Tag.meta("og:description", m.description))
+    more.push(web.Tag.meta("og:locale", "en_US"))
+    more.push(web.Tag.meta("twitter:card", "summary_large_image"))
+    more.push(web.Tag.meta("twitter:site", TWITTER))
+    more.push(web.Tag.meta("twitter:title", m.title))
+    more.push(web.Tag.meta("twitter:description", m.description))
+    more.push(web.Tag.meta("twitter:image", image))
+    if !m.published.is_empty() {
+        more.push(web.Tag.meta("article:published_time", "${m.published}T00:00:00Z"))
+        more.push(web.Tag.meta("article:section", "Technology"))
+        more.push(web.Tag.meta("keywords", std.text.join(m.tags, ", ")))
+        for tag in m.tags { more.push(web.Tag.meta("article:tag", tag)) }
+    }
+    if !m.style.is_empty() {
+        more.push(web.Tag { kind: "style", attrs: [], body: m.style.clone() })
+    }
+    if !ctx.ga_id.is_empty() {
+        more.push(web.Tag { kind: "script", attrs: [("async", ""), ("src", "https://www.googletagmanager.com/gtag/js?id=${ctx.ga_id}")], body: "" })
+        more.push(web.Tag {
+            kind: "script",
+            attrs: [],
+            body: "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${ctx.ga_id}');",
+        })
+    }
+    more
+}
+
+// ----- the pieces ---------------------------------------------------------------------
+
+/// Trusted markup, as it is: the site's own drawings and rendered posts.
+pub fn raw(mut v: web.View<web.Empty>, html: str) {
+    v.html(web.Html.trusted(html))
+}
+
+/// A phrase on a stamp of red ink.
+pub fn stamp(mut v: web.View<web.Empty>, s: str) {
+    v.span(class: "stamp") { v => v.text(s) }
+}
+
+/// A link out of the site, with its arrow. It opens in a new tab.
+pub fn out_link(mut v: web.View<web.Empty>, href: str, text: str) {
+    v.link(href, class: "out") { v =>
+        if !href.starts_with("mailto:") {
+            v.attr("target", "_blank")
+            v.attr("rel", "noopener noreferrer")
+        }
+        v.text(text)
+        v.span(decorative: true) { v => v.text(" ↗") }
+    }
+}
+
+pub fn tag_list(mut v: web.View<web.Empty>, tags: [str]) {
+    if tags.len() == 0u64 { return }
+    v.ul(class: "tags") { v =>
+        for i in 0..tags.len() {
+            v.li { v => v.text(tags[i]) }
+        }
+    }
+}
+
+/// What a demo is, then `▸ what to do`.
+pub fn instruction(mut v: web.View<web.Empty>, what: str, todo: str) {
+    v.p(class: "instruction") { v =>
+        v.text(what)
+        v.span(class: "todo") { v =>
+            v.span(class: "tri", decorative: true) { v => v.text(" ▸ ") }
+            v.text(todo)
+        }
+    }
+}
+
+/// A section. Inside it go a `rail`, then a `sec_body`.
+pub fn sec(mut v: web.View<web.Empty>, id: str, body: (mut web.View<web.Empty>) -> ()) {
+    let heading = "${id}-h"
+    v.section(class: "sec", id: id) { v =>
+        v.attr("aria-labelledby", heading)
+        body(mut v)
+    }
+}
+
+/// A section's rail: its title, then what `body` writes.
+pub fn rail(mut v: web.View<web.Empty>, id: str, title: str, body: (mut web.View<web.Empty>) -> ()) {
+    let heading = "${id}-h"
+    v.div(class: "rail") { v =>
+        v.h2(id: heading) { v => v.text(title) }
+        body(mut v)
+    }
+}
+
+pub fn sec_body(mut v: web.View<web.Empty>, body: (mut web.View<web.Empty>) -> ()) {
+    v.div(class: "body") { v => body(mut v) }
+}
+
+priv fn nav_link(mut v: web.View<web.Empty>, href: str, text: str, here: str) {
+    v.link(href) { v =>
+        if here.starts_with(href) { v.attr("aria-current", "page") }
+        v.text(text)
+    }
+}
+
+priv fn top(mut v: web.View<web.Empty>, ctx: Ctx, here: str) {
+    v.header(class: "top") { v =>
+        v.link("/", class: "mini", label: "azriz haziq, home") { v =>
+            raw(mut v, MARK)
+            v.span { v => v.text("azriz haziq") }
+        }
+        v.nav(label: "pages") { v =>
+            nav_link(mut v, "/side-projects/", "side projects", here)
+            nav_link(mut v, "/blogs/", "blogs", here)
+            v.span(class: "sep", decorative: true) { _v => () }
+            out_link(mut v, "mailto:${ctx.person.email}", "email")
+        }
+    }
+}
+
+priv fn bottom(mut v: web.View<web.Empty>, ctx: Ctx) {
+    v.footer(class: "foot") { v =>
+        v.p(class: "foot-mark", decorative: true) { v => v.text("AZRIZ HAZIQ") }
+        v.p { v =>
+            v.text("static html, written by a blood program. no framework runs in your browser.")
+        }
+        v.p(class: "links") { v =>
+            out_link(mut v, REPO, "source")
+            out_link(mut v, "https://github.com/anomalyco/blood-web", "blood-web")
+            out_link(mut v, "https://blood-lang.org", "blood")
+            out_link(mut v, "mailto:${ctx.person.email}", ctx.person.email)
+        }
+    }
+}
+
+/// A whole page: the head from `m`, the bar, what `body` writes, the footer.
+pub fn document(ctx: Ctx, m: PageMeta, body: (mut web.View<web.Empty>) -> ()) -> str {
+    let head = web.Head {
+        title: m.title,
+        description: m.description,
+        theme_color: THEME,
+        styles: ctx.css,
+        noindex: m.noindex,
+        more: head_tags(ctx, m),
+    }
+    web.page(head) { v =>
+        raw(mut v, INK)
+        v.link("#main", class: "skip") { v => v.text("skip to the content") }
+        top(mut v, ctx, m.path)
+        v.main_el(class: "page", id: "main") { v => body(mut v) }
+        bottom(mut v, ctx)
+    }
+}

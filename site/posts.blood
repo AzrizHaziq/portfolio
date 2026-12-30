@@ -1,0 +1,148 @@
+namespace site
+
+// The blog's posts: contents/posts/<date>_<slug>.md, each with a front
+// matter of `key: value` lines, then Markdown. Blood's `md` package renders
+// the Markdown; fenced code goes through code.blood instead, for its title,
+// its marked lines and its colours.
+
+pub struct Post {
+    slug: str
+    title: str
+    description: str
+    /// "2021-09-10", from the file's name.
+    date: str
+    tags: Vec<str>
+    /// Where the post is on dev.to, or empty.
+    devto: str
+    minutes: u64
+    html: str
+}
+
+/// A post's file, split: the front matter's pairs and the Markdown after it.
+pub struct Source {
+    meta: Vec<(str, str)>
+    body: str
+}
+
+pub fn split_front_matter(src: str) -> Source {
+    let end = if src.starts_with("---\n") { src.find_from("\n---\n", 3u64) ?? src.len() } else { src.len() }
+    if end == src.len() {
+        return Source { meta: [], body: src.clone() }
+    }
+    let meta: Vec<(str, str)> = []
+    for line in src[std.num.min(4u64, end)..end].lines() {
+        let at = line.find(": ") ?? line.len()
+        if at < line.len() {
+            meta.push((line[0u64..at].trim(), line[(at + 2u64)..line.len()].trim()))
+        }
+    }
+    Source { meta, body: src[(end + 5u64)..src.len()].clone() }
+}
+
+/// The value of `key` in a front matter, or empty.
+pub fn meta_of(meta: [(str, str)], key: str) -> str {
+    for i in 0..meta.len() {
+        let (k, v) = meta[i]
+        if k == key { return v.clone() }
+    }
+    ""
+}
+
+/// "a, b ,c" as its parts, trimmed, without the empty ones.
+pub fn split_tags(s: str) -> Vec<str> {
+    let tags: Vec<str> = []
+    for part in s.split(",") {
+        let t = part.trim()
+        if !t.is_empty() { tags.push(t) }
+    }
+    tags
+}
+
+/// Minutes to read `text`, at 200 words a minute; at least one.
+pub fn reading_minutes(text: str) -> u64 {
+    let words: u64 = 0
+    let in_word = false
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        let space = b == ' ' || b == '\n' || b == '\t'
+        if !space && !in_word { words += 1u64 }
+        in_word = !space
+    }
+    std.num.max((words + 199u64) / 200u64, 1u64)
+}
+
+priv const MONTHS: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+/// "2021-09-10" as "10 September 2021"; anything else as it is.
+pub fn format_date(date: str) -> str {
+    if date.len() != 10u64 { return date.clone() }
+    let month = std.num.parse_u64(date[5u64..7u64]) ?? 0u64
+    if month < 1u64 || month > 12u64 { return date.clone() }
+    "${date[8u64..10u64]} ${MONTHS[month - 1u64]} ${date[0u64..4u64]}"
+}
+
+priv fn md_options() -> md.Options {
+    // The posts are the site's own, so their raw HTML (<kbd>, a demo) passes.
+    md.Options { unsafe_html: true }
+}
+
+/// A post's Markdown as HTML. A fence that starts a line ends the text
+/// before it, which `md` renders, and its code goes to `code_block`.
+pub fn render_markdown(src: str) -> str {
+    let out = ""
+    let text = ""
+    let code = ""
+    let info = ""
+    let in_code = false
+    for line in src.lines() {
+        if in_code {
+            if line.trim() == "```" {
+                out.push(code_block(info, code))
+                code = ""
+                in_code = false
+            } else {
+                code.push(line)
+                code.push("\n")
+            }
+        } else if line.starts_with("```") {
+            out.push(md.to_html_with(text, md_options()))
+            text = ""
+            info = line[3u64..line.len()].trim()
+            in_code = true
+        } else {
+            text.push(line)
+            text.push("\n")
+        }
+    }
+    if in_code {
+        out.push(code_block(info, code))
+    } else {
+        out.push(md.to_html_with(text, md_options()))
+    }
+    out
+}
+
+/// Every post in `dir`, newest first. A post with `published: false` is
+/// left out unless `drafts`.
+pub fn load_posts(dir: str, drafts: bool) -> Vec<Post> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let posts: Vec<Post> = []
+    for entry in std.sys.Fs.list(dir)? {
+        let name = entry.name
+        let cut = name.find("_") ?? name.len()
+        if !name.ends_with(".md") || cut == name.len() { continue }
+        let src = split_front_matter(std.sys.Fs.read_text(std.path.join(dir, name))?)
+        if meta_of(src.meta, "published") != "true" && !drafts { continue }
+        posts.push(Post {
+            slug: name[(cut + 1u64)..(name.len() - 3u64)].clone(),
+            title: meta_of(src.meta, "title"),
+            description: meta_of(src.meta, "description"),
+            date: name[0u64..cut].clone(),
+            tags: split_tags(meta_of(src.meta, "tags")),
+            devto: meta_of(src.meta, "devto"),
+            minutes: reading_minutes(src.body),
+            html: render_markdown(src.body),
+        })
+    }
+    posts.sort_by { (a: Post, b: Post) -> Ordering => b.date.cmp(a.date) }
+    posts
+}
